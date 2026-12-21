@@ -13,20 +13,24 @@
 ### 1. 交互式菜单（自由选简约 / 完整 / 自定义）
 
 ```bash
-git clone <你的仓库地址> ~/.shell-kit && ~/.shell-kit/install.sh
+# 国内服务器推荐（Gitee）
+git clone https://gitee.com/tenguwang/shell-kit.git ~/.shell-kit && ~/.shell-kit/install.sh
+
+# 海外 / GitHub
+git clone https://github.com/tenguwang/shell-kit.git ~/.shell-kit && ~/.shell-kit/install.sh
 ```
 
 ### 2. 一行命令直接安装
 
 ```bash
 # 简约版：仅 Zsh 美化 + 全部离线插件 + gitstatusd
-git clone <你的仓库地址> ~/.shell-kit && ~/.shell-kit/install.sh --minimal
+git clone https://gitee.com/tenguwang/shell-kit.git ~/.shell-kit && ~/.shell-kit/install.sh --minimal
 
 # 完整版：美化与插件 + fzf + bat + eza + tmux + Mac 字体与 iTerm2 配色
-git clone <你的仓库地址> ~/.shell-kit && ~/.shell-kit/install.sh --full
+git clone https://gitee.com/tenguwang/shell-kit.git ~/.shell-kit && ~/.shell-kit/install.sh --full
 
 # 按需组合（例如只要 fzf + bat）
-git clone <你的仓库地址> ~/.shell-kit && ~/.shell-kit/install.sh --with-fzf --with-bat
+git clone https://gitee.com/tenguwang/shell-kit.git ~/.shell-kit && ~/.shell-kit/install.sh --with-fzf --with-bat
 ```
 
 > 若服务器账号无法执行 `chsh`，可追加 `--exec-zsh` 参数自动在 `~/.bashrc` 尾部安全注入跳转。
