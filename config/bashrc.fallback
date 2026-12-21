@@ -1,0 +1,54 @@
+# ==============================================================================
+# shell-kit Bash 兜底美化配置（仅在目标 Linux 无法安装 Zsh 时启用）
+# 配色对齐 Catppuccin Mocha 暗夜黑金风格
+# ==============================================================================
+
+[[ $- != *i* ]] && return
+
+export PATH="$HOME/.local/bin:$PATH"
+
+# 历史优化
+HISTSIZE=50000
+HISTFILESIZE=50000
+HISTCONTROL=ignoreboth:erasedups
+shopt -s histappend checkwinsize
+
+# 简洁 Git 分支检测
+_sk_git_branch() {
+  local b
+  b=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --short HEAD 2>/dev/null)
+  [[ -n "$b" ]] && printf ' (%s)' "$b"
+}
+
+# Catppuccin 风格彩色提示符（root 自动红字警示）
+if (( EUID == 0 )); then
+  PS1='\[\e[38;2;243;139;168m\]\u@\h\[\e[0m\] \[\e[38;2;137;180;250m\]\w\[\e[38;2;166;227;161m\]$(_sk_git_branch)\[\e[0m\]\n\[\e[38;2;243;139;168m\]# \[\e[0m\]'
+else
+  PS1='\[\e[38;2;249;226;175m\]\u@\h\[\e[0m\] \[\e[38;2;137;180;250m\]\w\[\e[38;2;166;227;161m\]$(_sk_git_branch)\[\e[0m\]\n\[\e[38;2;203;166;247m\]❯ \[\e[0m\]'
+fi
+
+# 条件别名
+command -v nvim >/dev/null 2>&1 && { alias vi=nvim; alias vim=nvim; }
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza --icons --git --group-directories-first'
+  alias ll='eza -lh --icons --git --group-directories-first'
+  alias la='eza -la --icons --group-directories-first'
+else
+  alias ls='ls --color=auto'
+  alias ll='ls -lh --color=auto'
+  alias la='ls -la --color=auto'
+fi
+
+if command -v bat >/dev/null 2>&1; then
+  export BAT_THEME="Catppuccin Mocha"
+  alias cat='bat --paging=never'
+elif command -v batcat >/dev/null 2>&1; then
+  export BAT_THEME="Catppuccin Mocha"
+  alias cat='batcat --paging=never'
+fi
+
+if command -v fzf >/dev/null 2>&1 && fzf --bash >/dev/null 2>&1; then
+  eval "$(fzf --bash)"
+fi
+
+[[ -r "$HOME/.bashrc.local" ]] && source "$HOME/.bashrc.local"

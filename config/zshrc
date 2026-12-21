@@ -1,0 +1,223 @@
+# ==============================================================================
+# shell-kit 跨平台离线 Zsh 主配置 (macOS + 全主流 Linux 通用，零 GitHub 依赖)
+# 本机专属配置请写入 ~/.zshrc.local（永不被仓库覆盖）
+# ==============================================================================
+
+# 1. Powerlevel10k Instant Prompt（必须置顶）
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+# 2. 定位 shell-kit 仓库目录
+if [[ -z "${SHELL_KIT_DIR:-}" ]]; then
+  if [[ -L "$HOME/.zshrc" ]]; then
+    SHELL_KIT_DIR="${${(%):-%N}:A:h:h}"
+  else
+    SHELL_KIT_DIR="$HOME/.shell-kit"
+  fi
+fi
+export SHELL_KIT_DIR
+
+# 禁止 gitstatus 在无外网环境尝试联网下载二进制
+export GITSTATUS_AUTO_INSTALL=0
+
+# 3. 基础 PATH 与 fpath 去重
+typeset -U path PATH fpath FPATH
+path=(
+  "$HOME/.local/bin"
+  $path
+)
+if [[ "$OSTYPE" == darwin* ]]; then
+  [[ -d "/opt/homebrew/bin" ]] && path=("/opt/homebrew/bin" "/opt/homebrew/sbin" $path)
+  [[ -d "/opt/homebrew/opt/libpq/bin" ]] && path=("/opt/homebrew/opt/libpq/bin" $path)
+fi
+[[ -d "$HOME/.zshrc.d/completions" ]] && fpath=("$HOME/.zshrc.d/completions" $fpath)
+[[ -d "$SHELL_KIT_DIR/plugins/zsh-completions/src" ]] && fpath=("$SHELL_KIT_DIR/plugins/zsh-completions/src" $fpath)
+
+# 4. Zsh 历史记录与交互优化
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt APPEND_HISTORY
+setopt SHARE_HISTORY
+setopt HIST_IGNORE_ALL_DUPS
+setopt HIST_IGNORE_SPACE
+setopt HIST_REDUCE_BLANKS
+setopt HIST_VERIFY
+setopt INTERACTIVE_COMMENTS
+
+# 5. Powerlevel10k 离线加载
+if [[ -r "$SHELL_KIT_DIR/plugins/powerlevel10k/powerlevel10k.zsh-theme" ]]; then
+  source "$SHELL_KIT_DIR/plugins/powerlevel10k/powerlevel10k.zsh-theme"
+fi
+[[ -r "$HOME/.p10k.zsh" ]] && source "$HOME/.p10k.zsh"
+
+# 6. 补全系统（智能 24 小时缓存 compinit）
+mkdir -p "$HOME/.cache"
+autoload -Uz compinit
+if [[ -n "$HOME/.cache/zcompdump"(#qN.mh+24) ]] || [[ ! -f "$HOME/.cache/zcompdump" ]]; then
+  compinit -d "$HOME/.cache/zcompdump"
+else
+  compinit -C -d "$HOME/.cache/zcompdump"
+fi
+
+zstyle ':completion:*' matcher-list \
+  'm:{a-z}={A-Za-z}' \
+  'r:|[._-]=* r:|=*' \
+  'l:|=* r:|=*'
+zstyle ':completion:*' menu no
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*' special-dirs true
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+zstyle ':completion:*' squeeze-slashes true
+zstyle ':completion:*:descriptions' format '[%d]'
+
+# 7. fzf-tab（仅当 fzf 可用时加载，必须在 autosuggestions/highlighting 之前）
+if command -v fzf >/dev/null 2>&1 && [[ -r "$SHELL_KIT_DIR/plugins/fzf-tab/fzf-tab.plugin.zsh" ]]; then
+  source "$SHELL_KIT_DIR/plugins/fzf-tab/fzf-tab.plugin.zsh"
+  zstyle ':fzf-tab:*' switch-group '<' '>'
+  zstyle ':fzf-tab:*' fzf-flags --height=45% --border=rounded
+  if command -v eza >/dev/null 2>&1; then
+    zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --icons $realpath 2>/dev/null || ls -la $realpath'
+    zstyle ':fzf-tab:complete:z:*' fzf-preview 'eza -1 --color=always --icons $realpath 2>/dev/null || ls -la $realpath'
+  else
+    zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls -la $realpath'
+    zstyle ':fzf-tab:complete:z:*' fzf-preview 'ls -la $realpath'
+  fi
+  zstyle ':fzf-tab:complete:(kill|ps):argument-rest' fzf-preview '[[ $group == "[process ID]" ]] && ps -p $word -o pid,ppid,%cpu,%mem,user,command'
+  zstyle ':fzf-tab:complete:(kill|ps):argument-rest' fzf-flags --preview-window=down:3:wrap
+  if command -v bat >/dev/null 2>&1; then
+    zstyle ':fzf-tab:complete:(cat|bat|nvim|vim|vi|less|head|tail):*' fzf-preview \
+      '[[ -d $realpath ]] && ls -la $realpath || bat --style=numbers --color=always --line-range :200 $realpath 2>/dev/null'
+  elif command -v batcat >/dev/null 2>&1; then
+    zstyle ':fzf-tab:complete:(cat|bat|nvim|vim|vi|less|head|tail):*' fzf-preview \
+      '[[ -d $realpath ]] && ls -la $realpath || batcat --style=numbers --color=always --line-range :200 $realpath 2>/dev/null'
+  fi
+fi
+
+# 8. 离线核心交互插件
+# 8.1 自动建议 (Catppuccin Mocha 柔和灰紫)
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#6c7086'
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+[[ -r "$SHELL_KIT_DIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] && \
+  source "$SHELL_KIT_DIR/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
+
+# 8.2 引号 / 括号自动配对
+[[ -r "$SHELL_KIT_DIR/plugins/zsh-autopair/autopair.zsh" ]] && \
+  source "$SHELL_KIT_DIR/plugins/zsh-autopair/autopair.zsh"
+
+# 8.3 前缀上下键搜历史
+if [[ -r "$SHELL_KIT_DIR/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh" ]]; then
+  source "$SHELL_KIT_DIR/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh"
+  bindkey '^[[A' history-substring-search-up
+  bindkey '^[[B' history-substring-search-down
+  [[ -n "${terminfo[kcuu1]:-}" ]] && bindkey "${terminfo[kcuu1]}" history-substring-search-up
+  [[ -n "${terminfo[kcud1]:-}" ]] && bindkey "${terminfo[kcud1]}" history-substring-search-down
+fi
+
+# 8.4 目录快速跳转：有 lua 用 z.lua，无 lua 自动降级为纯 Zsh 版 zsh-z
+if command -v lua >/dev/null 2>&1 && [[ -r "$SHELL_KIT_DIR/plugins/z.lua/z.lua.plugin.zsh" ]]; then
+  source "$SHELL_KIT_DIR/plugins/z.lua/z.lua.plugin.zsh"
+elif [[ -r "$SHELL_KIT_DIR/plugins/zsh-z/zsh-z.plugin.zsh" ]]; then
+  source "$SHELL_KIT_DIR/plugins/zsh-z/zsh-z.plugin.zsh"
+fi
+
+# 9. 离线 Oh My Zsh 精选 Lib 与插件
+[[ -r "$SHELL_KIT_DIR/plugins/omz/lib/functions.zsh" ]] && source "$SHELL_KIT_DIR/plugins/omz/lib/functions.zsh"
+[[ -r "$SHELL_KIT_DIR/plugins/omz/lib/clipboard.zsh" ]] && source "$SHELL_KIT_DIR/plugins/omz/lib/clipboard.zsh"
+
+for _omz_p in git extract copyfile copypath sudo colored-man-pages web-search; do
+  [[ -r "$SHELL_KIT_DIR/plugins/omz/plugins/$_omz_p/$_omz_p.plugin.zsh" ]] && \
+    source "$SHELL_KIT_DIR/plugins/omz/plugins/$_omz_p/$_omz_p.plugin.zsh"
+done
+command -v docker  >/dev/null 2>&1 && [[ -r "$SHELL_KIT_DIR/plugins/omz/plugins/docker/docker.plugin.zsh" ]] && \
+  source "$SHELL_KIT_DIR/plugins/omz/plugins/docker/docker.plugin.zsh"
+command -v kubectl >/dev/null 2>&1 && [[ -r "$SHELL_KIT_DIR/plugins/omz/plugins/kubectl/kubectl.plugin.zsh" ]] && \
+  source "$SHELL_KIT_DIR/plugins/omz/plugins/kubectl/kubectl.plugin.zsh"
+command -v tmux    >/dev/null 2>&1 && [[ -r "$SHELL_KIT_DIR/plugins/omz/plugins/tmux/tmux.plugin.zsh" ]] && \
+  source "$SHELL_KIT_DIR/plugins/omz/plugins/tmux/tmux.plugin.zsh"
+unset _omz_p
+
+# 10. 语法高亮（必须放在其他交互插件之后加载）
+[[ -r "$SHELL_KIT_DIR/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh" ]] && \
+  source "$SHELL_KIT_DIR/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
+
+# 11. 跨平台条件别名与美化工具 (eza / bat / fzf)
+command -v nvim >/dev/null 2>&1 && { alias vi=nvim; alias vim=nvim; }
+command -v yazi >/dev/null 2>&1 && alias y='yazi'
+
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza --icons --git --group-directories-first --time-style="+%Y-%m-%d %H:%M:%S %a"'
+  alias ll='eza -lh --icons --git --group-directories-first --time-style="+%Y-%m-%d %H:%M:%S %a"'
+  alias la='eza -la --group-directories-first --icons --header'
+  alias lt='eza --tree --level=2 --icons'
+else
+  if [[ "$OSTYPE" == darwin* ]]; then
+    alias ls='ls -G'
+    alias ll='ls -lhG'
+    alias la='ls -laG'
+  else
+    alias ls='ls --color=auto'
+    alias ll='ls -lh --color=auto'
+    alias la='ls -la --color=auto'
+  fi
+fi
+
+if command -v bat >/dev/null 2>&1; then
+  export BAT_THEME="Catppuccin Mocha"
+  alias cat='bat --paging=never'
+elif command -v batcat >/dev/null 2>&1; then
+  export BAT_THEME="Catppuccin Mocha"
+  alias cat='batcat --paging=never'
+fi
+
+# FZF 快捷键与 Catppuccin Mocha 同色系联动（按可用工具优雅降级）
+if command -v fzf >/dev/null 2>&1; then
+  if fzf --zsh >/dev/null 2>&1; then
+    source <(fzf --zsh)
+  elif [[ -f "$HOME/.fzf.zsh" ]]; then
+    source "$HOME/.fzf.zsh"
+  fi
+
+  export FZF_DEFAULT_OPTS='
+    --height 45%
+    --layout=reverse
+    --border=rounded
+    --margin=0,1
+    --padding=1
+    --info=inline
+    --prompt="❯ "
+    --pointer="→"
+    --marker="✓"
+    --header="CTRL-/: Toggle Preview | CTRL-A: Select All"
+    --color=bg+:#313244,bg:-1,spinner:#f5e0dc,hl:#f38ba8
+    --color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc
+    --color=marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8
+    --color=selected-bg:#45475a,border:#585b70
+  '
+
+  if command -v bat >/dev/null 2>&1; then
+    export FZF_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always --line-range :500 {}' --bind 'ctrl-/:change-preview-window(down|hidden|)'"
+  elif command -v batcat >/dev/null 2>&1; then
+    export FZF_CTRL_T_OPTS="--preview 'batcat --style=numbers --color=always --line-range :500 {}' --bind 'ctrl-/:change-preview-window(down|hidden|)'"
+  else
+    export FZF_CTRL_T_OPTS="--preview 'head -n 200 {}' --bind 'ctrl-/:change-preview-window(down|hidden|)'"
+  fi
+
+  if command -v eza >/dev/null 2>&1; then
+    export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always --icons {}'"
+  elif command -v tree >/dev/null 2>&1; then
+    export FZF_ALT_C_OPTS="--preview 'tree -C {} | head -200'"
+  else
+    export FZF_ALT_C_OPTS="--preview 'ls -la {}'"
+  fi
+fi
+
+# 12. 终端集成（仅存在时加载）
+[[ -e "$HOME/.iterm2_shell_integration.zsh" ]] && source "$HOME/.iterm2_shell_integration.zsh"
+if [[ -n "${OTTY_SHELL_INTEGRATION:-}" && -r "$OTTY_SHELL_INTEGRATION/otty-integration.zsh" ]]; then
+  . "$OTTY_SHELL_INTEGRATION/otty-integration.zsh"
+fi
+
+# 13. 加载本机私有配置（~/.zshrc.local，永不被仓库覆盖）
+[[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
