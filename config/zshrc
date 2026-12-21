@@ -56,14 +56,15 @@ if [[ -r "$SHELL_KIT_DIR/plugins/powerlevel10k/powerlevel10k.zsh-theme" ]]; then
 fi
 [[ -r "$HOME/.p10k.zsh" ]] && source "$HOME/.p10k.zsh"
 
-# 6. 补全系统（智能 24 小时缓存 compinit）
+# 6. 补全系统（智能 24 小时缓存 compinit + bashcompinit 兼容 bash 风格 complete）
 mkdir -p "$HOME/.cache"
-autoload -Uz compinit
+autoload -Uz compinit bashcompinit
 if [[ -n "$HOME/.cache/zcompdump"(#qN.mh+24) ]] || [[ ! -f "$HOME/.cache/zcompdump" ]]; then
   compinit -d "$HOME/.cache/zcompdump"
 else
   compinit -C -d "$HOME/.cache/zcompdump"
 fi
+bashcompinit
 
 zstyle ':completion:*' matcher-list \
   'm:{a-z}={A-Za-z}' \
