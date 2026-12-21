@@ -7,9 +7,9 @@ set -euo pipefail
 STATE_FILE="$HOME/.shell-kit-state"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-info() { printf '\033[38;2;137;180;250m[INFO]\033[0m %s\n' "$*"; }
-ok()   { printf '\033[38;2;166;227;161m[OK]\033[0m   %s\n' "$*"; }
-warn() { printf '\033[38;2;249;226;175m[WARN]\033[0m %s\n' "$*"; }
+info() { printf '\033[1;48;2;137;180;250;38;2;17;17;27m INFO \033[0m %s\n' "$*"; }
+ok()   { printf '\033[1;48;2;166;227;161;38;2;17;17;27m  OK  \033[0m %s\n' "$*"; }
+warn() { printf '\033[1;48;2;249;226;175;38;2;17;17;27m WARN \033[0m %s\n' "$*"; }
 
 BACKUP_DIR=""
 if [[ -f "$STATE_FILE" ]]; then

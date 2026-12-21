@@ -21,7 +21,10 @@ export SHELL_KIT_DIR
 # 禁止 gitstatus 在无外网环境尝试联网下载二进制
 export GITSTATUS_AUTO_INSTALL=0
 
-# 3. 基础 PATH 与 fpath 去重
+# 3. 基础 PATH、OMZ 缓存目录与 fpath 去重
+export ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/shell-kit-omz"
+[[ -d "$ZSH_CACHE_DIR/completions" ]] || mkdir -p "$ZSH_CACHE_DIR/completions"
+
 typeset -U path PATH fpath FPATH
 path=(
   "$HOME/.local/bin"
@@ -31,6 +34,7 @@ if [[ "$OSTYPE" == darwin* ]]; then
   [[ -d "/opt/homebrew/bin" ]] && path=("/opt/homebrew/bin" "/opt/homebrew/sbin" $path)
   [[ -d "/opt/homebrew/opt/libpq/bin" ]] && path=("/opt/homebrew/opt/libpq/bin" $path)
 fi
+fpath=("$ZSH_CACHE_DIR/completions" $fpath)
 [[ -d "$HOME/.zshrc.d/completions" ]] && fpath=("$HOME/.zshrc.d/completions" $fpath)
 [[ -d "$SHELL_KIT_DIR/plugins/zsh-completions/src" ]] && fpath=("$SHELL_KIT_DIR/plugins/zsh-completions/src" $fpath)
 

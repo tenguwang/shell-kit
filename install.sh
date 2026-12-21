@@ -26,11 +26,11 @@ DO_CHSH=1
 INJECT_EXEC_ZSH=0
 AUTO_YES=0
 
-# 彩色日志
-info()  { printf '\033[38;2;137;180;250m[INFO]\033[0m %s\n' "$*"; }
-ok()    { printf '\033[38;2;166;227;161m[OK]\033[0m   %s\n' "$*"; }
-warn()  { printf '\033[38;2;249;226;175m[WARN]\033[0m %s\n' "$*"; }
-err()   { printf '\033[38;2;243;139;168m[ERR]\033[0m  %s\n' "$*" >&2; }
+# 彩色徽章日志 (Catppuccin Mocha 统一背景渲染)
+info()  { printf '\033[1;48;2;137;180;250;38;2;17;17;27m INFO \033[0m %s\n' "$*"; }
+ok()    { printf '\033[1;48;2;166;227;161;38;2;17;17;27m  OK  \033[0m %s\n' "$*"; }
+warn()  { printf '\033[1;48;2;249;226;175;38;2;17;17;27m WARN \033[0m %s\n' "$*"; }
+err()   { printf '\033[1;48;2;243;139;168;38;2;17;17;27m ERR  \033[0m %s\n' "$*" >&2; }
 
 usage() {
   cat <<'EOF'
@@ -215,7 +215,7 @@ install_bin_tar() {
   local tgz="$REPO_DIR/bin/$PLATFORM/${tool}.tar.gz"
   if [[ -f "$tgz" ]]; then
     mkdir -p "$dest_dir"
-    tar -xzf "$tgz" -C "$dest_dir"
+    tar -xzf "$tgz" -C "$dest_dir" 2>/dev/null || tar -xzf "$tgz" -C "$dest_dir"
     ok "已部署离线 $tool ($PLATFORM) -> $dest_dir"
     return 0
   fi
