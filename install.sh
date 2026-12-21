@@ -292,16 +292,26 @@ EOF
     ok "已创建本机私有配置模板 ~/.zshrc.local"
   fi
 
-  # 尝试切换默认 Shell
-  local zsh_path
+  # 尝试切换默认 Shell（优先免密 sudo chsh，避免普通 chsh 卡密码）
+  local zsh_path current_user
   zsh_path="$(command -v zsh)"
+  current_user="${USER:-$(id -un)}"
   if [[ "$DO_CHSH" -eq 1 && "${SHELL:-}" != "$zsh_path" ]]; then
     if command -v chsh >/dev/null 2>&1 && grep -qx "$zsh_path" /etc/shells 2>/dev/null; then
       info "尝试将默认登录 Shell 切换为 $zsh_path..."
-      if chsh -s "$zsh_path" 2>/dev/null; then
-        ok "默认 Shell 已切换为 zsh"
+      if [[ "${EUID:-$(id -u)}" -eq 0 ]] && chsh -s "$zsh_path" "$current_user" 2>/dev/null; then
+        ok "默认 Shell 已切换为 $zsh_path"
+      elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null && sudo chsh -s "$zsh_path" "$current_user" 2>/dev/null; then
+        ok "默认 Shell 已通过 sudo 切换为 $zsh_path"
+      elif chsh -s "$zsh_path" </dev/null 2>/dev/null; then
+        ok "默认 Shell 已切换为 $zsh_path"
       else
-        warn "chsh 需要密码或受限，可手动执行: chsh -s $zsh_path，或使用 ./install.sh --exec-zsh"
+        warn "chsh 需要密码或受限，未自动修改 /etc/passwd"
+        if [[ "$INJECT_EXEC_ZSH" -eq 0 && -t 0 ]]; then
+          ask_yn "是否在 ~/.bashrc 尾部自动注入登录跳转 zsh（推荐，重连即生效）?" "Y" && INJECT_EXEC_ZSH=1 || true
+        else
+          warn "可手动执行: sudo chsh -s $zsh_path $current_user 或 ./install.sh --exec-zsh"
+        fi
       fi
     else
       warn "无法自动 chsh（$zsh_path 未在 /etc/shells 中），可使用 ./install.sh --exec-zsh"
