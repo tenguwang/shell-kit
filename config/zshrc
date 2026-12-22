@@ -50,6 +50,14 @@ setopt HIST_REDUCE_BLANKS
 setopt HIST_VERIFY
 setopt INTERACTIVE_COMMENTS
 
+# 强制启用 Emacs 键位模式（必须在 fzf/插件绑定前执行，确保 Ctrl+A/E/K/U/W 与 Home/End 生效）
+bindkey -e
+bindkey '^[[H'  beginning-of-line
+bindkey '^[[F'  end-of-line
+bindkey '^[OH'  beginning-of-line
+bindkey '^[OF'  end-of-line
+bindkey '^[[3~' delete-char
+
 # 5. Powerlevel10k 离线加载
 if [[ -r "$SHELL_KIT_DIR/plugins/powerlevel10k/powerlevel10k.zsh-theme" ]]; then
   source "$SHELL_KIT_DIR/plugins/powerlevel10k/powerlevel10k.zsh-theme"
